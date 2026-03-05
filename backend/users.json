@@ -1,0 +1,10 @@
+{
+  "admin": {
+    "username": "admin",
+    "password_hash": "scrypt:32768:8:1$DEv4yWYQg0dFo3Xt$470284d8a532b3024b077d0ec83717427c215b425fd7673c2b143a21d9b3bea513031d21b7c089adfb65e5efa82fbc135b3eb0f608b3a9b5908e316982ec8d69",
+    "role": "admin",
+    "expiry_date": "2099-12-31",
+    "created_at": "2026-01-18",
+    "enabled": true
+  }
+}

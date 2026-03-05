@@ -1,0 +1,31 @@
+# Environment
+.env
+.env.local
+
+# Runtime data
+backend/data/
+backend/uploads/*
+backend/outputs/*
+!backend/uploads/.gitkeep
+!backend/outputs/.gitkeep
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE / Tools
+.qoder/
+*.swp
+*.swo
+
+# Duplicate / unused source trees
+/BabelDOC-main/
+/pdf2zh/
+
+# Logs
+*.log

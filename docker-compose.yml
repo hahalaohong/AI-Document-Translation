@@ -1,0 +1,121 @@
+services:
+  # Redis 服务 - 增加内存和连接数配置
+  redis:
+    image: swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/redis:7-alpine
+    container_name: doctrans_redis
+    restart: unless-stopped
+    command: redis-server --maxclients 500 --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - doctrans_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 后端 API 服务（集成 BabelDOC）
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: doctrans_backend
+    restart: unless-stopped
+    environment:
+      - SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY}
+      - SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+      - SILICONFLOW_MODEL=deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+      - REDIS_HOST=redis
+      - FLASK_ENV=production
+      - GUNICORN_WORKERS=8
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_outputs:/app/outputs
+      - backend_data:/app/data
+      - babeldoc_cache:/root/.cache/babeldoc
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - doctrans_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5534/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Celery Worker 1（高并发配置）
+  celery1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: doctrans_celery1
+    restart: unless-stopped
+    command: celery -A celery_app worker --loglevel=info --pool=threads --concurrency=10 -n worker1@%h
+    environment:
+      - SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY}
+      - SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+      - SILICONFLOW_MODEL=deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+      - REDIS_HOST=redis
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_outputs:/app/outputs
+      - backend_data:/app/data
+      - babeldoc_cache:/root/.cache/babeldoc
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - doctrans_network
+
+  # Celery Worker 2（高并发配置）
+  celery2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: doctrans_celery2
+    restart: unless-stopped
+    command: celery -A celery_app worker --loglevel=info --pool=threads --concurrency=10 -n worker2@%h
+    environment:
+      - SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY}
+      - SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+      - SILICONFLOW_MODEL=deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+      - REDIS_HOST=redis
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_outputs:/app/outputs
+      - backend_data:/app/data
+      - babeldoc_cache:/root/.cache/babeldoc
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - doctrans_network
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: doctrans_frontend
+    restart: unless-stopped
+    ports:
+      - "3005:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - doctrans_network
+
+volumes:
+  redis_data:
+  backend_uploads:
+  backend_outputs:
+  backend_data:
+  babeldoc_cache:
+
+networks:
+  doctrans_network:
+    driver: bridge

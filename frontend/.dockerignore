@@ -1,0 +1,10 @@
+node_modules
+build
+.env
+.env.local
+npm-debug.log
+.DS_Store
+*.swp
+*.swo
+.git
+.gitignore
